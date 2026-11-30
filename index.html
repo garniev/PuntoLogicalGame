@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f6f2" />
+    <title>Punto — A little logic game</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div class="brand">
+          <div class="mark" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          punto.
+        </div>
+        <span class="header-label">A little logic game</span>
+        <div class="header-right">
+          <button
+            class="icon"
+            id="sound"
+            title="Enable sound"
+            aria-label="Enable sound"
+            aria-pressed="false"
+            data-icon="volume-x"
+          ></button>
+        </div>
+      </header>
+      <section class="intro entrance">
+        <h1 id="level-label" aria-live="polite">Level 01</h1>
+      </section>
+      <main class="entrance">
+        <section class="stage-wrap" aria-label="Puzzle board">
+          <div class="stage" id="stage">
+            <span class="stage-index" id="board-size">5 × 5</span>
+            <div class="loading" id="loading">Preparing the board...</div>
+            <div class="toast" id="toast" role="status" hidden></div>
+            <div
+              class="result"
+              id="result"
+              role="dialog"
+              aria-modal="false"
+              aria-labelledby="result-title"
+              hidden
+            >
+              <small id="result-kicker">Well thought out</small>
+              <h2 id="result-title">Everything in place.</h2>
+              <p id="result-detail"></p>
+              <button class="primary" id="result-action">
+                Next level <i data-icon="arrow-right"></i>
+              </button>
+            </div>
+          </div>
+          <div class="board-footer">
+            <div class="legend">
+              <span><i class="swatch"></i>Cube</span
+              ><span><i class="swatch goal"></i>Goal</span
+              ><span><i class="swatch wall"></i>Obstacle</span>
+            </div>
+          </div>
+        </section>
+        <aside aria-label="Game controls">
+          <div class="stats">
+            <div class="section-heading">
+              <span>Moves</span
+              ><i class="small-icon" data-icon="route"></i>
+            </div>
+            <div class="move-counter">
+              <strong id="moves">00</strong
+              ><span>/ <span id="budget">06</span></span>
+            </div>
+            <div class="progress" id="progress"></div>
+            <div class="remaining" id="remaining" aria-live="polite"></div>
+          </div>
+          <div class="controls">
+            <div class="tools" role="group" aria-label="Puzzle actions">
+              <button
+                class="icon"
+                id="undo"
+                title="Undo (Z)"
+                aria-label="Undo"
+                data-icon="undo-2"
+              ></button
+              ><button
+                class="icon"
+                id="restart"
+                title="Restart (R)"
+                aria-label="Restart"
+                data-icon="rotate-ccw"
+              ></button
+              ><button
+                class="icon"
+                id="hint"
+                title="Hint: show the next move"
+                aria-label="Get a hint"
+                data-icon="lightbulb"
+              ></button>
+              <button
+                class="icon"
+                id="new-board"
+                title="Generate another puzzle at the same level"
+                aria-label="New board"
+                data-icon="shuffle"
+              ></button>
+            </div>
+          </div>
+          <div class="seed">
+            <span>SEED <code id="seed-label"></code></span
+            ><i class="small-icon" data-icon="sprout"></i>
+          </div>
+        </aside>
+      </main>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script src="js/model.js"></script>
+    <script src="js/progress-store.js"></script>
+    <script src="js/presentation/interface-view.js"></script>
+    <script src="js/presentation/board-view.js"></script>
+    <script src="js/presentation/sound-player.js"></script>
+    <script src="js/game-controller.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
