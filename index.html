@@ -25,6 +25,7 @@
         </div>
         <span class="header-label">A little logic game</span>
         <div class="header-right">
+          <button class="icon" id="open-challenge" title="Open a friend's challenge" aria-label="Open a friend's challenge" data-icon="link"></button>
           <button
             class="icon"
             id="sound"
@@ -36,11 +37,19 @@
         </div>
       </header>
       <section class="intro entrance">
+        <div class="modes" role="group" aria-label="Game mode">
+          <button data-mode="campaign" aria-pressed="true">Campaign</button>
+          <button data-mode="daily" aria-pressed="false">Daily</button>
+          <button data-mode="cooperation" aria-pressed="false">Cooperation</button>
+        </div>
         <h1 id="level-label" aria-live="polite">Level 01</h1>
+        <div id="mode-detail"></div>
+        <div id="week" class="week" role="group" aria-label="Last seven daily puzzles, UTC" hidden></div>
       </section>
       <main class="entrance">
         <section class="stage-wrap" aria-label="Puzzle board">
           <div class="stage" id="stage">
+            <span class="stage-seed">SEED <code id="seed-label"></code></span>
             <span class="stage-index" id="board-size">5 × 5</span>
             <div class="loading" id="loading">Preparing the board...</div>
             <div class="toast" id="toast" role="status" hidden></div>
@@ -58,6 +67,7 @@
               <button class="primary" id="result-action">
                 Next level <i data-icon="arrow-right"></i>
               </button>
+              <button class="invite" id="invite" hidden><i data-icon="share-2"></i> Challenge a friend</button>
             </div>
           </div>
           <div class="board-footer">
@@ -100,7 +110,7 @@
               ><button
                 class="icon"
                 id="hint"
-                title="Hint: show the next move"
+                title="Hint: get a clue"
                 aria-label="Get a hint"
                 data-icon="lightbulb"
               ></button>
@@ -112,14 +122,24 @@
                 data-icon="shuffle"
               ></button>
             </div>
-          </div>
-          <div class="seed">
-            <span>SEED <code id="seed-label"></code></span
-            ><i class="small-icon" data-icon="sprout"></i>
+            <section id="daily-result" hidden aria-label="Daily result">
+              <p id="daily-summary"></p>
+              <button class="icon" id="copy-result" data-icon="copy" title="Copy daily result" aria-label="Copy daily result"></button>
+            </section>
           </div>
         </aside>
       </main>
     </div>
+    <dialog id="challenge-dialog" aria-labelledby="challenge-heading">
+      <form id="challenge-form">
+        <label id="challenge-heading" for="challenge-value">Open a challenge</label>
+        <input id="challenge-value" required autocomplete="off" spellcheck="false" placeholder="Link or challenge code" />
+        <div class="dialog-actions">
+          <button type="button" class="invite" id="challenge-close">Close</button>
+          <button class="primary" id="challenge-submit">Play</button>
+        </div>
+      </form>
+    </dialog>
     <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
     <script src="js/model.js"></script>

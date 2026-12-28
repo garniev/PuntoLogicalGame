@@ -124,12 +124,39 @@
     throw new Error("Could not generate a board. Try another seed.");
   }
 
+  const lessons = [
+    { name: "Borrow a brake", start: [5, 15], goals: [0, 5], walls: [13, 8, 12, 19, 18], budget: 2 },
+    { name: "Trade places", start: [12, 10], goals: [11, 12], walls: [6, 14, 9, 7, 19], budget: 5 },
+    { name: "Leave and return", start: [11, 10], goals: [7, 10], walls: [3, 6, 13, 17, 23], budget: 5 },
+  ];
+
   class Game {
+    static challenge(fragment) {
+      const match = /^#challenge=(\d{1,5}):(\d{1,10})$/.exec(fragment);
+      if (!match) return null;
+      const level = Number(match[1]);
+      const baseSeed = Number(match[2]);
+      return level > 0 && baseSeed <= 0xffffffff ? new Game({ mode: "challenge", level, baseSeed }) : null;
+    }
+
+    get challengeCode() {
+      return `#challenge=${this.level}:${this.baseSeed}`;
+    }
+
+    static daily(date = new Date()) {
+      const day = date.toISOString().slice(0, 10);
+      const game = new Game({ mode: "daily", level: 7, baseSeed: Number(day.replaceAll("-", "")) });
+      game.day = day;
+      return game;
+    }
+
     constructor({
       level = 1,
+      mode = "campaign",
       baseSeed = Math.floor(Math.random() * 0xffffffff),
     } = {}) {
       this.level = level;
+      this.mode = mode;
       this.baseSeed = baseSeed;
       this.loadLevel();
     }
@@ -137,12 +164,17 @@
     get state() {
       return {
         level: this.level,
+        day: this.day,
+        mode: this.mode,
+        challengeAssisted: Boolean(this.challengeAssisted),
+        finalLesson: this.mode === "cooperation" && this.level === lessons.length,
         board: this.board,
         positions: this.positions.slice(),
         moves: this.history.length,
         selectedCube: this.selectedCube,
         solved: this.solved,
-        hintUsed: this.hintUsed,
+        hintUsed: this.hintStage > 0,
+        hintStage: this.hintStage,
       };
     }
 
@@ -151,7 +183,13 @@
     }
 
     loadLevel() {
-      this.board = generateLevel(
+      const lesson = this.mode === "intro"
+        ? { name: "First slide", start: [10, 2], goals: [14, 12], walls: [5, 15, 17], budget: 2 }
+        : this.mode === "cooperation" && lessons[this.level - 1];
+      this.board = lesson ? {
+        ...lesson, size: 5, seed: this.level, walls: new Set(lesson.walls),
+        start: lesson.start.slice(), goals: lesson.goals.slice(),
+      } : generateLevel(
         this.level,
         (this.baseSeed + Math.imul(this.level, 2654435761)) >>> 0,
       );
@@ -207,12 +245,12 @@
       this.positions = this.board.start.slice();
       this.history = [];
       this.solved = false;
-      this.hintUsed = false;
+      this.hintStage = 0;
     }
 
     hint() {
       if (this.solved) return { status: "unavailable" };
-      if (this.hintUsed) return { status: "used" };
+      if (this.hintStage === 2) return { status: "used" };
       const path = search(
         this.positions,
         this.board.size,
@@ -221,18 +259,37 @@
       );
       if (!path || path.length > this.board.budget - this.history.length)
         return { status: "unreachable" };
-      this.hintUsed = true;
+      this.hintStage++;
+      if (this.hintStage === 1) {
+        const { cube, direction } = path[0];
+        const { size, walls, goals } = this.board;
+        const origin = this.positions[cube];
+        const destination = slide(this.positions, cube, direction, size, walls);
+        const after = this.positions.slice();
+        after[cube] = destination;
+        const next = path[1];
+        let concept;
+        if (origin === goals[cube]) concept = "leave-goal";
+        else if (slide([origin], 0, direction, size, walls) !== destination) concept = "brake";
+        else if (next && next.cube !== cube &&
+          slide(after, next.cube, next.direction, size, walls) !==
+          slide([after[next.cube]], 0, next.direction, size, walls)) concept = "prepare-brake";
+        else if (destination === goals[cube]) concept = "land";
+        else concept = direction % 2 === 0 ? "row" : "column";
+        return { status: "clue", concept, line: direction % 2 === 0 ? Math.floor(destination / size) + 1 : destination % size + 1 };
+      }
       return { status: "available", ...path[0] };
     }
 
     nextLevel() {
-      if (!this.solved) return false;
+      if (!this.solved || this.mode === "daily" || this.state.finalLesson) return false;
       this.level++;
       this.loadLevel();
       return true;
     }
 
     newBoard() {
+      if (this.mode !== "campaign") return;
       this.baseSeed = Math.floor(Math.random() * 0xffffffff);
       this.loadLevel();
     }

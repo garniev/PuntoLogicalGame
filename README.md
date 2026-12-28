@@ -4,6 +4,25 @@ A 3D puzzle game with procedurally generated levels. Open `index.html` directly
 in your browser. No build step or server is required; an internet connection is
 needed to load Three.js, Lucide and fonts from their CDNs.
 
+**Game modes:** Campaign generates progressively harder boards. Daily gives
+everyone the same puzzle for a UTC date and saves the first winning summary
+locally for sharing. Attempts count once a move or hint is used; restarting
+does not erase earlier hint use from the daily result. Cooperation is a set of
+three short puzzles about using the other cube as a brake. Switching modes
+preserves each board for the current session. In all modes, the first hint
+offers a clue; the second reveals a move from the current position.
+
+New players start with a two-move puzzle before the campaign. Returning
+players skip it. The Daily calendar covers today and the previous six UTC
+dates. Earlier puzzles can be played as practice without changing an official
+result. The calendar distinguishes official wins with and without hints.
+
+After a campaign win, **Challenge a friend** shares the level and seed, never
+the solution. On a hosted copy this produces a direct link. When opened as a
+local file it produces a portable code instead of sharing a private file path.
+Use the link icon in the header to enter a code or link. Friend challenges do
+not replace campaign progress.
+
 ## Structure
 
 - `index.html`: interface structure and content, without inline styles or logic.
