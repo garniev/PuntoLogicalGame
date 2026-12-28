@@ -2,8 +2,58 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 require("../js/model.js");
 require("../js/game-controller.js");
+require("../js/progress-store.js");
 
 const { Game, GameLogic } = globalThis.Punto;
+
+test("weekly history crosses UTC year boundaries and preserves the previous daily result", (context) => {
+  const { ProgressStore } = globalThis.Punto;
+  const dates = ProgressStore.week(new Date("2027-01-02T23:59:59Z"));
+  assert.equal(dates.length, 7);
+  assert.equal(dates[0], "2026-12-27");
+  assert.equal(dates[6], "2027-01-02");
+  const old = { day: dates[0], attempts: 1, assisted: false, result: "Won" };
+  const storage = new Map([["punto-daily", JSON.stringify(old)]]);
+  globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
+  context.after(() => delete globalThis.localStorage);
+  const store = new ProgressStore();
+  assert.equal(store.hasVisited(), false);
+  store.visit();
+  assert.equal(store.hasVisited(), true);
+  store.saveDaily({ ...store.loadDaily(dates[1]), practiced: true });
+  assert.deepEqual(store.loadDaily(dates[0]), old);
+  assert.equal(store.loadDaily(dates[1]).result, "");
+  assert.equal(store.loadDaily(dates[1]).practiced, true);
+});
+
+test("first slide crosses a goal, then lands against a wall in two moves", () => {
+  const game = new Game({ mode: "intro" });
+  const { start, size, walls, goals } = game.board;
+  assert.deepEqual(GameLogic.search(start, size, walls, goals), [{ cube: 0, direction: 3 }, { cube: 1, direction: 2 }]);
+  assert.equal(game.move(3).destination, 14);
+  game.select(1);
+  assert.equal(game.move(2).destination, 12);
+  assert.ok(game.solved);
+  game.restart();
+  game.select(1);
+  game.move(2);
+  game.select(0);
+  assert.equal(game.move(3).destination, 11);
+});
+
+test("a challenge code reconstructs only the level and seed", () => {
+  const game = new Game({ level: 8, baseSeed: 4294967295 });
+  assert.deepEqual(Game.challenge(game.challengeCode).board, game.board);
+  for (const fragment of ["", "#challenge=0:1", "#challenge=1:-1", "#challenge=1:4294967296", "#challenge=1:12abc"])
+    assert.equal(Game.challenge(fragment), null);
+});
+
+test("daily boards follow the UTC date independently of campaign progress", () => {
+  const game = Game.daily(new Date("2026-12-27T23:30:00-02:00"));
+  assert.equal(game.state.day, "2026-12-28");
+  assert.deepEqual(game.board, Game.daily(new Date("2026-12-28")).board);
+  assert.notDeepEqual(game.board, Game.daily(new Date("2026-12-29")).board);
+});
 
 test("procedural levels have reproducible, collision-free shortest solutions", () => {
   for (const level of [1, 2, 3, 6, 7, 12, 24, 80]) {
@@ -39,6 +89,7 @@ test("procedural levels have reproducible, collision-free shortest solutions", (
 test("game manages hints, moves, undo, restart, completion and progression without a browser", () => {
   const game = new Game({ level: 3, baseSeed: 4321 });
   const original = game.state;
+  assert.equal(game.hint().status, "clue");
   const hint = game.hint();
   assert.equal(hint.status, "available");
   assert.equal(game.state.moves, original.moves);
@@ -74,20 +125,24 @@ test("game manages hints, moves, undo, restart, completion and progression witho
   assert.equal(game.state.moves, 0);
   assert.equal(game.state.solved, false);
   assert.equal(game.state.hintUsed, false);
+  assert.equal(game.hint().status, "clue");
   assert.equal(game.hint().status, "available");
   assert.equal(game.hint().status, "used");
   assert.deepEqual(game.progress, { level: 4, baseSeed: 4321 });
   game.restart();
   assert.equal(game.state.hintUsed, false);
+  assert.equal(game.hint().status, "clue");
   assert.equal(game.hint().status, "available");
   assert.equal(game.state.hintUsed, true);
   game.newBoard();
   assert.equal(game.state.level, 4);
   assert.equal(game.state.hintUsed, false);
+  assert.equal(game.hint().status, "clue");
   const newBoardHint = game.hint();
   assert.equal(newBoardHint.status, "available");
   assert.equal(game.hint().status, "used");
   game.restart();
+  assert.equal(game.hint().status, "clue");
   const moveAfterRestart = game.hint();
   game.select(moveAfterRestart.cube);
   game.move(moveAfterRestart.direction);
@@ -96,6 +151,24 @@ test("game manages hints, moves, undo, restart, completion and progression witho
   assert.equal(game.state.moves, 0);
   assert.equal(game.state.hintUsed, false);
   assert.equal(game.progress.level, 4);
+});
+
+test("cooperation lessons progress through three solvable boards", () => {
+  const game = new Game({ mode: "cooperation" });
+  assert.deepEqual(game.hint(), { status: "clue", concept: "prepare-brake", line: 1 });
+  for (const budget of [2, 5, 5]) {
+    const { board } = game;
+    const path = GameLogic.search(board.start, board.size, board.walls, board.goals);
+    assert.equal(path.length, budget);
+    assert.equal(board.budget, budget);
+    for (const { cube, direction } of path) {
+      game.select(cube);
+      game.move(direction);
+    }
+    assert.equal(game.solved, true);
+    const shouldAdvance = game.level < 3;
+    assert.equal(game.nextLevel(), shouldAdvance);
+  }
 });
 
 test("controller coordinates views and model through injected dependencies", () => {
@@ -144,6 +217,8 @@ test("controller coordinates views and model through injected dependencies", () 
   assert(calls.some((call) => call[0] === "hint"));
   assert.equal(controller.state.moves, 0);
   assert.equal(controller.state.hintUsed, true);
+  actions.hint();
+  assert.equal(controller.state.hintStage, 2);
   actions.hint();
   assert(calls.some((call) => call[0] === "toast" && call[1].includes("already used")));
   actions.move(firstMove.direction);
